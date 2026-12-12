@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+processed/
+raw/
+data/
+model_bundle.pkl
+artifacts/trees.so
+backtest_results.csv
+.env

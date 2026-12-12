@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: bbl-totals-model
+    runtime: docker
+    plan: free            # change to "starter" ($7/mo) for always-on and faster predictions
+    healthCheckPath: /healthz
+    envVars:
+      - key: APP_PASSWORD
+        sync: false       # Render asks you to type this in when you create the service
+      - key: SIMS
+        value: "1000"

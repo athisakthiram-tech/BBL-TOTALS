@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BBL Totals Model</title>
+<style>
+  :root { --bg:#0f1115; --card:#181b22; --line:#2a2f3a; --text:#e8eaf0; --muted:#9aa3b2; --accent:#4cc38a; --warn:#e5b45a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  header { padding:18px 20px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:8px; }
+  header h1 { margin:0; font-size:18px; }
+  header span { color:var(--muted); font-size:13px; }
+  main { max-width:1100px; margin:0 auto; padding:20px; display:grid; grid-template-columns: 1fr 360px; gap:20px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; }
+  h2 { font-size:14px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:0 0 12px; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap:12px; }
+  label { display:block; font-size:12px; color:var(--muted); margin-bottom:4px; }
+  input, select, textarea { width:100%; background:#0f1218; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:8px; font:inherit; }
+  textarea { min-height:220px; resize:vertical; font-size:13px; }
+  .teams { display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-top:14px; }
+  @media (max-width: 600px) { .teams { grid-template-columns: 1fr; } }
+  .checks { display:grid; grid-template-columns: repeat(auto-fill, minmax(150px,1fr)); gap:4px 10px; font-size:13px; }
+  .checks label { color:var(--text); font-size:13px; display:flex; gap:6px; align-items:center; margin:0; }
+  .checks input { width:auto; }
+  .bowl-row { display:grid; grid-template-columns: 1fr 70px; gap:6px; align-items:center; font-size:13px; margin-bottom:4px; }
+  button { background:var(--accent); color:#06140d; border:0; border-radius:8px; padding:12px 16px; font-weight:600; font:inherit; font-weight:600; cursor:pointer; width:100%; margin-top:16px; }
+  button.secondary { background:transparent; color:var(--text); border:1px solid var(--line); width:auto; margin:0; padding:6px 10px; font-weight:500; }
+  button:disabled { opacity:.6; cursor:wait; }
+  .big { font-size:46px; font-weight:700; line-height:1; margin:8px 0; }
+  .row { display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--line); font-size:14px; }
+  .row span:first-child { color:var(--muted); }
+  .warn { color:var(--warn); font-size:13px; margin-top:10px; }
+  .muted { color:var(--muted); font-size:13px; }
+  table { width:100%; border-collapse:collapse; font-size:12px; }
+  td, th { text-align:left; padding:4px; border-bottom:1px solid var(--line); }
+  section + section { margin-top:16px; }
+</style>
+</head>
+<body>
+<header><h1>BBL Totals Model</h1><span id="dataUntil"></span></header>
+<main>
+  <div>
+    <section class="card">
+      <h2>Match</h2>
+      <div class="grid">
+        <div><label for="date">Date</label><input id="date" type="date"></div>
+        <div><label for="venue">Venue</label><input id="venue" list="venues" placeholder="Start typing"><datalist id="venues"></datalist></div>
+        <div><label for="innings">Innings</label><select id="innings"><option value="1">1st</option><option value="2">2nd (chase)</option></select></div>
+        <div><label for="target">Target (2nd innings)</label><input id="target" type="number" min="1" placeholder="—"></div>
+      </div>
+      <div class="teams">
+        <div>
+          <label for="batTeam">Batting team (loads last XI)</label>
+          <select id="batTeam"></select>
+          <label for="batOrder" style="margin-top:8px">Batting order, one per line (edit to the real XI)</label>
+          <textarea id="batOrder"></textarea>
+        </div>
+        <div>
+          <label for="bowlTeam">Bowling team (loads last XI)</label>
+          <select id="bowlTeam"></select>
+          <label for="bowlXI" style="margin-top:8px">Bowling XI, one per line</label>
+          <textarea id="bowlXI"></textarea>
+        </div>
+      </div>
+      <p class="muted">Names must match Cricsheet spelling, e.g. "GJ Maxwell". Loading a team fills them in for you.</p>
+    </section>
+
+    <section class="card">
+      <h2>Current state</h2>
+      <div class="grid">
+        <div><label for="score">Score</label><input id="score" type="number" min="0" value="0"></div>
+        <div><label for="wickets">Wickets</label><input id="wickets" type="number" min="0" max="9" value="0"></div>
+        <div><label for="overs">Overs (e.g. 11.2)</label><input id="overs" value="0.0"></div>
+        <div><label for="striker">Striker</label><select id="striker"></select></div>
+        <div><label for="nonStriker">Non-striker</label><select id="nonStriker"></select></div>
+      </div>
+      <label style="margin-top:12px">Batters already out</label>
+      <div id="outChecks" class="checks"></div>
+      <div class="grid" style="margin-top:12px">
+        <div><label for="sBalls">Striker balls / runs</label><div style="display:flex;gap:6px"><input id="sBalls" type="number" min="0" placeholder="balls"><input id="sRuns" type="number" min="0" placeholder="runs"></div></div>
+        <div><label for="nsBalls">Non-striker balls / runs</label><div style="display:flex;gap:6px"><input id="nsBalls" type="number" min="0" placeholder="balls"><input id="nsRuns" type="number" min="0" placeholder="runs"></div></div>
+        <div><label for="curBowler">Bowler (if mid-over)</label><select id="curBowler"></select></div>
+        <div><label for="lastBowler">Bowled the previous over</label><select id="lastBowler"></select></div>
+      </div>
+      <label style="margin-top:12px">Overs bowled so far (e.g. 2.3)</label>
+      <div id="bowlOvers"></div>
+      <button id="go">Project total</button>
+    </section>
+  </div>
+
+  <div>
+    <section class="card" id="resultCard">
+      <h2>Projection</h2>
+      <div id="result" class="muted">Fill in the match and press Project total.</div>
+    </section>
+    <section class="card">
+      <h2 style="display:flex;justify-content:space-between;align-items:center">Log <span><button class="secondary" id="csv">CSV</button> <button class="secondary" id="clear">Clear</button></span></h2>
+      <p class="muted">Saved in this browser only. Add the final score later to track accuracy.</p>
+      <table><thead><tr><th>When</th><th>State</th><th>Proj</th><th>80%</th></tr></thead><tbody id="log"></tbody></table>
+    </section>
+  </div>
+</main>
+<datalist id="players"></datalist>
+<script>
+const $ = id => document.getElementById(id);
+const lines = el => el.value.split("\n").map(s => s.trim()).filter(Boolean);
+const store = { get(){ try { return JSON.parse(localStorage.getItem("bblLog") || "[]"); } catch { return []; } },
+                set(v){ try { localStorage.setItem("bblLog", JSON.stringify(v)); } catch {} } };
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(body.detail ? (typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail)) : r.statusText);
+  return body;
+}
+
+function fillSelect(sel, items, blank) {
+  const keep = sel.value;
+  sel.innerHTML = (blank ? `<option value="">${blank}</option>` : "") + items.map(x => `<option>${x}</option>`).join("");
+  if (items.includes(keep)) sel.value = keep;
+}
+
+function refreshPlayers() {
+  const bat = lines($("batOrder")), bowl = lines($("bowlXI"));
+  fillSelect($("striker"), bat); fillSelect($("nonStriker"), bat);
+  if (!$("nonStriker").value || $("nonStriker").value === $("striker").value) $("nonStriker").selectedIndex = 1;
+  const outNow = [...document.querySelectorAll("#outChecks input:checked")].map(i => i.value);
+  $("outChecks").innerHTML = bat.map(p => `<label><input type="checkbox" value="${p}" ${outNow.includes(p) ? "checked" : ""}>${p}</label>`).join("");
+  fillSelect($("curBowler"), bowl, "— over break —"); fillSelect($("lastBowler"), bowl, "—");
+  const prev = Object.fromEntries([...document.querySelectorAll("#bowlOvers input")].map(i => [i.dataset.p, i.value]));
+  $("bowlOvers").innerHTML = bowl.map(p => `<div class="bowl-row"><span>${p}</span><input data-p="${p}" placeholder="0" value="${prev[p] || ""}"></div>`).join("");
+}
+
+async function loadTeam(which) {
+  const team = $(which === "bat" ? "batTeam" : "bowlTeam").value;
+  if (!team) return;
+  const r = await api("/api/lineup?team=" + encodeURIComponent(team));
+  $(which === "bat" ? "batOrder" : "bowlXI").value = r.players.join("\n");
+  refreshPlayers();
+}
+
+const oversToBalls = s => { const [o, b] = String(s || "0").split("."); return (+o || 0) * 6 + (+b || 0); };
+
+async function go() {
+  const bat = lines($("batOrder"));
+  const state = {
+    date: $("date").value, venue: $("venue").value.trim(), innings: +$("innings").value,
+    target: $("target").value ? +$("target").value : null,
+    batting_order: bat, bowling_xi: lines($("bowlXI")),
+    score: +$("score").value || 0, wickets: +$("wickets").value || 0, overs: $("overs").value || "0.0",
+    striker: $("striker").value, non_striker: $("nonStriker").value,
+    out: [...document.querySelectorAll("#outChecks input:checked")].map(i => i.value),
+    batter_stats: {}, bowler_balls: {},
+    current_bowler: $("curBowler").value || null, last_bowler: $("lastBowler").value || null,
+  };
+  if ($("sBalls").value) state.batter_stats[state.striker] = [+$("sBalls").value, +$("sRuns").value || 0];
+  if ($("nsBalls").value) state.batter_stats[state.non_striker] = [+$("nsBalls").value, +$("nsRuns").value || 0];
+  document.querySelectorAll("#bowlOvers input").forEach(i => { if (i.value) state.bowler_balls[i.dataset.p] = oversToBalls(i.value); });
+
+  $("go").disabled = true; $("go").textContent = "Simulating…";
+  try {
+    const r = await api("/api/predict", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(state) });
+    $("result").innerHTML = `
+      <div class="muted">${r.current}</div>
+      <div class="big">${Math.round(r.median)}</div>
+      <div class="row"><span>Likely range (50%)</span><span>${Math.round(r.p25)} – ${Math.round(r.p75)}</span></div>
+      <div class="row"><span>80% range</span><span>${Math.round(r.p10)} – ${Math.round(r.p90)}</span></div>
+      <div class="row"><span>Expected remaining runs</span><span>${Math.round(r.remaining)}</span></div>
+      ${r.chase_win_pct !== undefined ? `<div class="row"><span>Chance of reaching target</span><span>${Math.round(r.chase_win_pct)}%</span></div>` : ""}
+      <div class="row"><span>Generic par (balls + wickets)</span><span>${Math.round(r.generic_par)}</span></div>
+      ${r.warnings.map(w => `<div class="warn">⚠ ${w}</div>`).join("")}`;
+    const log = store.get();
+    log.unshift({ when: new Date().toISOString().slice(0, 16).replace("T", " "), venue: state.venue,
+                  state: r.current, proj: Math.round(r.median), p10: Math.round(r.p10), p90: Math.round(r.p90) });
+    store.set(log.slice(0, 500)); renderLog();
+  } catch (e) {
+    $("result").innerHTML = `<div class="warn">${e.message}</div>`;
+  } finally { $("go").disabled = false; $("go").textContent = "Project total"; }
+}
+
+function renderLog() {
+  $("log").innerHTML = store.get().slice(0, 30).map(x => `<tr><td>${x.when}</td><td>${x.state}</td><td>${x.proj}</td><td>${x.p10}–${x.p90}</td></tr>`).join("");
+}
+
+$("csv").onclick = () => {
+  const rows = [["when", "venue", "state", "projection", "p10", "p90"], ...store.get().map(x => [x.when, x.venue, x.state, x.proj, x.p10, x.p90])];
+  const blob = new Blob([rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n")], { type: "text/csv" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "projections.csv"; a.click();
+};
+$("clear").onclick = () => { if (confirm("Clear the log?")) { store.set([]); renderLog(); } };
+$("batTeam").onchange = () => loadTeam("bat");
+$("bowlTeam").onchange = () => loadTeam("bowl");
+$("batOrder").oninput = refreshPlayers; $("bowlXI").oninput = refreshPlayers;
+$("go").onclick = go;
+
+(async () => {
+  $("date").value = new Date().toISOString().slice(0, 10);
+  try {
+    const m = await api("/api/meta");
+    $("dataUntil").textContent = "Data up to " + m.data_until;
+    fillSelect($("batTeam"), m.teams, "— choose —"); fillSelect($("bowlTeam"), m.teams, "— choose —");
+    $("venues").innerHTML = m.venues.map(v => `<option value="${v}">`).join("");
+    $("players").innerHTML = m.players.map(v => `<option value="${v}">`).join("");
+  } catch (e) { $("result").innerHTML = `<div class="warn">${e.message}</div>`; }
+  renderLog();
+})();
+</script>
+</body>
+</html>

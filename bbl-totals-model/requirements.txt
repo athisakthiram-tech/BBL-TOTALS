@@ -1,0 +1,9 @@
+pandas==3.0.5
+numpy==2.5.3
+pyarrow==26.0.1
+lightgbm==4.7.0
+joblib==1.6.0
+treelite==4.8.1
+tl2cgen==1.0.0
+fastapi==0.168.0
+uvicorn==0.54.0

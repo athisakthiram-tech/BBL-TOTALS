@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-20",
+  "venue": "Melbourne Cricket Ground",
+  "innings": 1,
+  "target": null,
+  "batting_order": ["Opener A", "Opener B", "No3", "No4", "No5", "No6", "No7", "No8", "No9", "No10", "No11"],
+  "bowling_xi": ["Bowler 1", "Bowler 2", "Bowler 3", "Bowler 4", "Bowler 5", "Bowler 6", "Player 7", "Player 8", "Player 9", "Player 10", "Player 11"],
+  "score": 87,
+  "wickets": 3,
+  "overs": "11.2",
+  "striker": "No4",
+  "non_striker": "No5",
+  "out": ["Opener A", "Opener B", "No3"],
+  "batter_stats": {"No4": [14, 19], "No5": [3, 2]},
+  "bowler_balls": {"Bowler 1": 24, "Bowler 2": 18, "Bowler 3": 14, "Bowler 4": 12},
+  "current_bowler": "Bowler 3",
+  "last_bowler": "Bowler 4"
+}
